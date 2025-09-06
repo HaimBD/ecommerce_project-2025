@@ -1,0 +1,2 @@
+module "db" { source="terraform-aws-modules/rds/aws" engine="postgres" engine_version="16.3" family="postgres16" major_engine_version="16" instance_class="db.t3.micro" identifier="${var.project}-postgres" db_name=var.db_name username=var.db_username password=var.db_password port=5432 allocated_storage=20 multi_az=false publicly_accessible=false vpc_security_group_ids=var.security_group_ids subnet_ids=var.private_subnet_ids deletion_protection=false skip_final_snapshot=true }
+output "endpoint" { value = module.db.db_instance_endpoint }
