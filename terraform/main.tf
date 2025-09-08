@@ -49,14 +49,14 @@ module "rds" {
   project     = var.project
 
   # optional overrides
-  instance_class        = "db.t3.micro"
-  allocated_storage_gb  = 20
-  engine_version        = "16.3"
+  instance_class       = "db.t3.micro"
+  allocated_storage_gb = 20
+  engine_version       = "16.3"
 }
 
 # EKS module
 module "eks" {
-  source  = "./modules/eks"
+  source = "./modules/eks"
 
   project         = var.project
   cluster_version = "1.30"

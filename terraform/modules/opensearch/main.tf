@@ -38,5 +38,5 @@ resource "aws_route53_record" "opensearch" {
   records = [aws_opensearch_domain.this.endpoint]
 }
 
-output "endpoint"   { value = aws_opensearch_domain.this.endpoint }
+output "endpoint" { value = aws_opensearch_domain.this.endpoint }
 output "domain_arn" { value = aws_opensearch_domain.this.arn }

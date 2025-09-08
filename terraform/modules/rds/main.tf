@@ -6,7 +6,7 @@ module "db" {
 
   engine               = "postgres"
   engine_version       = var.engine_version
-  family               = "postgres16"  # parameter group family
+  family               = "postgres16" # parameter group family
   major_engine_version = "16"
 
   instance_class = var.instance_class
