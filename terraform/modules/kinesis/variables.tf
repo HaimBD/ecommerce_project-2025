@@ -1,1 +1,4 @@
-variable "stream_name" { type = string }
+variable "stream_name" {
+    type = string
+    default = "ecommerce-kinesis"
+    }
