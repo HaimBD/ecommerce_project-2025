@@ -6,9 +6,16 @@ module "eks" {
   cluster_version                = var.cluster_version
   cluster_endpoint_public_access = true
 
+  # ✅ cluster-level settings belong here
+  authentication_mode                      = "API_AND_CONFIG_MAP"
+  enable_cluster_creator_admin_permissions = true
+
   vpc_id     = var.vpc_id
   subnet_ids = var.subnet_ids
 
+  enable_irsa = var.enable_irsa
+
+  # ✅ node groups map contains only node group definitions
   eks_managed_node_groups = {
     default = {
       instance_types = var.node_group_instance_types

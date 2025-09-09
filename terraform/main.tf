@@ -62,8 +62,7 @@ module "eks" {
   cluster_version = "1.30"
   vpc_id          = module.network.vpc_id
   subnet_ids      = module.network.private_subnets
-
-  enable_irsa = var.enable_irsa
+  enable_irsa     = var.enable_irsa
 
   node_group_instance_types = ["t3.medium"]
   node_group_min_size       = 1
@@ -88,7 +87,7 @@ module "opensearch" {
 }
 
 
-#Kinesis module
+# Kinesis module
 module "kinesis" {
   source      = "./modules/kinesis"
   stream_name = "${var.project}-events"
@@ -178,9 +177,10 @@ resource "kubernetes_service_account" "lbc" {
     annotations = {
       "eks.amazonaws.com/role-arn" = aws_iam_role.lbc.arn
     }
-  }
 
+  }
   automount_service_account_token = true
+  depends_on                      = [module.eks]
 }
 
 resource "helm_release" "lbc" {
