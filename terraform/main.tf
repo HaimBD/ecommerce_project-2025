@@ -52,6 +52,7 @@ module "rds" {
   instance_class       = "db.t3.micro"
   allocated_storage_gb = 20
   engine_version       = "16.3"
+  depends_on           = [module.network, module.security]
 }
 
 # EKS module
@@ -234,5 +235,20 @@ resource "helm_release" "metrics_server" {
   set {
     name  = "args"
     value = "{--kubelet-insecure-tls}"
+  }
+}
+
+data "aws_security_group" "db_sg" {
+  id = module.security.db_sg_id
+}
+
+data "aws_subnet" "rds_subnet0" {
+  id = module.network.private_subnets[0]
+}
+
+check "db_sg_and_rds_subnets_same_vpc" {
+  assert {
+    condition     = data.aws_security_group.db_sg.vpc_id == data.aws_subnet.rds_subnet0.vpc_id
+    error_message = "DB Security Group VPC (${data.aws_security_group.db_sg.vpc_id}) != RDS subnets VPC (${data.aws_subnet.rds_subnet0.vpc_id})."
   }
 }

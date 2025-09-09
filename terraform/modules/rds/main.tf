@@ -1,12 +1,38 @@
+# Force RDS into your VPC by creating an explicit subnet group
+resource "aws_db_subnet_group" "private" {
+  name       = "${var.project}-db-subnets"
+  subnet_ids = var.private_subnet_ids
+  tags = {
+    Project = var.project
+    Service = "rds-postgres"
+  }
+}
+
+# (Optional but helpful) sanity check: SG VPC == subnet VPC
+data "aws_subnet" "ref" {
+  id = var.private_subnet_ids[0]
+}
+
+data "aws_security_group" "dbsg" {
+  id = var.security_group_ids[0]
+}
+
+check "sg_vpc_matches_subnet_vpc" {
+  assert {
+    condition     = data.aws_security_group.dbsg.vpc_id == data.aws_subnet.ref.vpc_id
+    error_message = "DB SG VPC (${data.aws_security_group.dbsg.vpc_id}) != RDS subnets VPC (${data.aws_subnet.ref.vpc_id})."
+  }
+}
+
 module "db" {
   source  = "terraform-aws-modules/rds/aws"
-  version = "~> 6.6" # recent rds module
+  version = "~> 6.6"
 
   identifier = "${var.project}-postgres"
 
   engine               = "postgres"
   engine_version       = var.engine_version
-  family               = "postgres16" # parameter group family
+  family               = "postgres16"
   major_engine_version = "16"
 
   instance_class = var.instance_class
@@ -23,10 +49,11 @@ module "db" {
   deletion_protection = false
   skip_final_snapshot = true
 
+  # 🔒 Use our explicit subnet group + your SGs
+  create_db_subnet_group = false
+  db_subnet_group_name   = aws_db_subnet_group.private.name
   vpc_security_group_ids = var.security_group_ids
-  subnet_ids             = var.private_subnet_ids
 
-  # Optionally tag things
   tags = {
     Project = var.project
     Service = "rds-postgres"
