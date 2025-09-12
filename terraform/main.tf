@@ -55,6 +55,11 @@ module "rds" {
   depends_on           = [module.network, module.security]
 }
 
+# Look up your existing key by ALIAS (or use the key ARN directly)
+data "aws_kms_key" "eks" {
+  key_id = "alias/eks/ecommerce-eks-new1" # <- change to your alias or paste the full key ARN
+}
+
 # EKS module
 module "eks" {
   source = "./modules/eks"
@@ -69,7 +74,11 @@ module "eks" {
   node_group_min_size       = 1
   node_group_max_size       = 3
   node_group_desired_size   = 2
+
+  # NEW: pass your existing KMS key ARN to the wrapper
+  kms_key_arn = data.aws_kms_key.eks.arn
 }
+
 
 
 # OpenSearch module

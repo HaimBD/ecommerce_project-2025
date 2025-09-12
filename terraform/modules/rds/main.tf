@@ -8,7 +8,7 @@ resource "aws_db_subnet_group" "private" {
   }
 }
 
-# (Optional but helpful) sanity check: SG VPC == subnet VPC
+# (Optional) sanity check: SG VPC == subnet VPC
 data "aws_subnet" "ref" {
   id = var.private_subnet_ids[0]
 }
@@ -37,9 +37,17 @@ module "db" {
 
   instance_class = var.instance_class
   db_name        = var.db_name
-  username       = var.db_username
-  password       = var.db_password
-  port           = 5432
+
+  # Master user stays the same user, but we DO NOT set the password yet
+  username = var.db_username
+
+  # <<< turn OFF any managed/random password >>>
+  manage_master_user_password           = false
+  manage_master_user_password_rotation  = false
+  create_random_password                = false
+  # ^ No `password = ...` in Step 1 on purpose
+
+  port = 5432
 
   allocated_storage     = var.allocated_storage_gb
   max_allocated_storage = 100
@@ -48,8 +56,9 @@ module "db" {
   publicly_accessible = false
   deletion_protection = false
   skip_final_snapshot = true
+  apply_immediately   = true
 
-  # 🔒 Use our explicit subnet group + your SGs
+  # Use our explicit subnet group + provided SGs
   create_db_subnet_group = false
   db_subnet_group_name   = aws_db_subnet_group.private.name
   vpc_security_group_ids = var.security_group_ids

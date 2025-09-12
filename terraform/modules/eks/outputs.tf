@@ -14,7 +14,7 @@ output "node_security_group_id" {
   value = module.eks.node_security_group_id
 }
 
-# 👇 add these so providers can read endpoint/CA without data sources
+# Useful for convenience, though see note below about providers
 output "cluster_endpoint" {
   value = module.eks.cluster_endpoint
 }

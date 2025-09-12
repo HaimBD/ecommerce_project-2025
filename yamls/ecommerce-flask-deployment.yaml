@@ -1,0 +1,160 @@
+# Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: app
+---
+# Config map for regular ENV
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-api-config
+  namespace: app
+data:
+  AWS_REGION: "us-east-1"
+  KINESIS_STREAM: "ecommerce-events"
+  PGSSLMODE: "require"
+
+  DB_HOST: "ecommerce-postgres.cuj0eeek486n.us-east-1.rds.amazonaws.com"   # or the RDS address
+  DB_PORT: "5432"
+  DB_NAME: "ordersdb"
+
+  OPENSEARCH_ENDPOINT: "https://vpc-ecommerce-search-updaziqzltzwwp4pnofbo6ek7q.us-east-1.es.amazonaws.com"
+  OPENSEARCH_INDEX: "orders"
+  OPENSEARCH_SIGV4: "true"
+
+  JWT_EXPIRES_MIN: "60"
+---
+# Secrets for credentials
+apiVersion: v1
+kind: Secret
+metadata:
+  name: orders-api-secrets
+  namespace: app
+type: Opaque
+data:
+  DB_USER: "cG9zdGdyZXM="
+  DB_PASS: "cXNvMUEtclJKfEJjOmlkP05SLlhDck0oPyFtJA=="
+  JWT_SECRET_KEY: "dVAzaXAzYUVScDdR"
+---
+## ---------------------------------------------
+## (Optional) ServiceAccount created by Terraform; shown here for completeness.
+## If Terraform creates it, REMOVE this block.
+## ---------------------------------------------
+#apiVersion: v1
+#kind: ServiceAccount
+#metadata:
+#  name: flask
+#  namespace: app
+#  annotations:
+#    # If Terraform created the IRSA role, keep only this annotation there and delete this block.
+#    eks.amazonaws.com/role-arn: arn:aws:iam::<ACCOUNT_ID>:role/ecommerce-flask-irsa
+---
+# Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-api
+  namespace: app
+  labels:
+    app: orders-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders-api
+  template:
+    metadata:
+      labels:
+        app: orders-api
+    spec:
+      serviceAccountName: flask          # uses IRSA role from Terraform
+      automountServiceAccountToken: true
+      containers:
+        - name: api
+          image: haim77420/ecommerce-flask:0.3
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          envFrom:
+            - configMapRef:
+                name: orders-api-config
+            - secretRef:
+                name: orders-api-secrets
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: orders-data
+              mountPath: /var/app-data
+      volumes:
+        - name: orders-data
+          persistentVolumeClaim:
+            claimName: orders-data
+---
+# Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-api
+  namespace: app
+  labels:
+    app: orders-api
+spec:
+  type: ClusterIP
+  selector:
+    app: orders-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 5000
+---
+# Ingress for ALB
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: orders-api
+  namespace: app
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: orders-api
+                port:
+                  number: 80
