@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "orders-api.fullname" . }}-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "orders-api.labels" . | nindent 4 }}
+data:
+  AWS_REGION: {{ .Values.config.AWS_REGION | quote }}
+  KINESIS_STREAM: {{ .Values.config.KINESIS_STREAM | quote }}
+  PGSSLMODE: {{ .Values.config.PGSSLMODE | quote }}
+  DB_HOST: {{ .Values.config.DB_HOST | quote }}
+  DB_PORT: {{ .Values.config.DB_PORT | quote }}
+  DB_NAME: {{ .Values.config.DB_NAME | quote }}
+  OPENSEARCH_ENDPOINT: {{ .Values.config.OPENSEARCH_ENDPOINT | quote }}
+  OPENSEARCH_INDEX: {{ .Values.config.OPENSEARCH_INDEX | quote }}
+  OPENSEARCH_SIGV4: {{ .Values.config.OPENSEARCH_SIGV4 | quote }}
+  JWT_EXPIRES_MIN: {{ .Values.config.JWT_EXPIRES_MIN | quote }}

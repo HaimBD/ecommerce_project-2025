@@ -1,0 +1,93 @@
+# Helm install namespace controls where resources go. Optionally create the NS here.
+createNamespace: true
+
+replicaCount: 1
+
+image:
+  repository: haim77420/ecommerce-flask
+  tag: "0.2"
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  # If you already have a SA you want to use, set create=false and name to that SA
+  name: flask
+  annotations:
+    # Set your IRSA role if needed, else leave empty
+    # eks.amazonaws.com/role-arn: arn:aws:iam::<ACCOUNT_ID>:role/ecommerce-flask-irsa
+
+podSecurityContext: {}
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  runAsNonRoot: true
+  runAsUser: 1000
+  capabilities:
+    drop: ["ALL"]
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 5000
+
+ingress:
+  enabled: true
+  className: alb
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
+  hosts:
+    - host: ""        # leave empty for ALB DNS or put your host here
+      paths:
+        - path: /
+          pathType: Prefix
+
+config:
+  AWS_REGION: "us-east-1"
+  KINESIS_STREAM: "ecommerce-events"
+  PGSSLMODE: "require"
+
+  DB_HOST: "ecommerce-postgres.cuj0eeek486n.us-east-1.rds.amazonaws.com"
+  DB_PORT: "5432"
+  DB_NAME: "ordersdb"
+
+  OPENSEARCH_ENDPOINT: "https://vpc-ecommerce-search-updaziqzltzwwp4pnofbo6ek7q.us-east-1.es.amazonaws.com"
+  OPENSEARCH_INDEX: "orders"
+  OPENSEARCH_SIGV4: "true"
+
+  JWT_EXPIRES_MIN: "60"
+
+secrets:
+  DB_USER: "postgres"
+  DB_PASS: "Pa55w.rd"
+  JWT_SECRET_KEY: "dVAzaXAzYUVScDdR"
+
+persistence:
+  enabled: true
+  # If you already created a PVC manually, put its name here and the chart will not create one:
+  existingClaim: ""
+  storageClassName: "ebs-gp3"
+  accessModes: [ "ReadWriteOnce" ]
+  size: 5Gi
+  mountPath: /var/app-data
+  claimName: "orders-data"   # name for the PVC created by this chart
+
+storageClass:
+  create: true              # set true to create one
+  name: "ebs-gp3"
+  isDefault: true          # if true, adds the default annotation
+  parameters:
+    type: gp3
+    fsType: ext4
+    encrypted: "true"
+  volumeBindingMode: WaitForFirstConsumer
+  allowVolumeExpansion: true

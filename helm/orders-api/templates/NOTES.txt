@@ -1,0 +1,5 @@
+1. Get the service URL by running:
+  kubectl get ingress -n {{ .Release.Namespace }} {{ include "orders-api.fullname" . }}
+
+2. Check pod logs:
+  kubectl logs -n {{ .Release.Namespace }} deploy/{{ include "orders-api.fullname" . }} -f
