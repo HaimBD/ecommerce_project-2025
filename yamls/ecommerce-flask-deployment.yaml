@@ -37,19 +37,6 @@ data:
   DB_PASS: "cXNvMUEtclJKfEJjOmlkP05SLlhDck0oPyFtJA=="
   JWT_SECRET_KEY: "dVAzaXAzYUVScDdR"
 ---
-## ---------------------------------------------
-## (Optional) ServiceAccount created by Terraform; shown here for completeness.
-## If Terraform creates it, REMOVE this block.
-## ---------------------------------------------
-#apiVersion: v1
-#kind: ServiceAccount
-#metadata:
-#  name: flask
-#  namespace: app
-#  annotations:
-#    # If Terraform created the IRSA role, keep only this annotation there and delete this block.
-#    eks.amazonaws.com/role-arn: arn:aws:iam::<ACCOUNT_ID>:role/ecommerce-flask-irsa
----
 # Deployment
 apiVersion: apps/v1
 kind: Deployment
@@ -97,6 +84,11 @@ spec:
             periodSeconds: 20
             timeoutSeconds: 2
             failureThreshold: 3
+          resizePolicy:
+            - resourceName: cpu
+              restartPolicy: NotRequired
+            - resourceName: memory
+              restartPolicy: RestartContainer
           resources:
             requests:
               cpu: "100m"

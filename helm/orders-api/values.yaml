@@ -1,4 +1,5 @@
-# Helm install namespace controls where resources go. Optionally create the NS here.
+# Values for the template files in helm
+
 createNamespace: true
 
 replicaCount: 1
@@ -10,11 +11,10 @@ image:
 
 serviceAccount:
   create: true
-  # If you already have a SA you want to use, set create=false and name to that SA
+
   name: flask
   annotations:
-    # Set your IRSA role if needed, else leave empty
-    # eks.amazonaws.com/role-arn: arn:aws:iam::<ACCOUNT_ID>:role/ecommerce-flask-irsa
+
 
 podSecurityContext: {}
 securityContext:
@@ -46,7 +46,7 @@ ingress:
     alb.ingress.kubernetes.io/target-type: ip
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
   hosts:
-    - host: ""        # leave empty for ALB DNS or put your host here
+    - host: ""
       paths:
         - path: /
           pathType: Prefix
@@ -73,21 +73,33 @@ secrets:
 
 persistence:
   enabled: true
-  # If you already created a PVC manually, put its name here and the chart will not create one:
+
   existingClaim: ""
   storageClassName: "ebs-gp3"
   accessModes: [ "ReadWriteOnce" ]
   size: 5Gi
   mountPath: /var/app-data
-  claimName: "orders-data"   # name for the PVC created by this chart
+  claimName: "orders-data"
 
 storageClass:
-  create: true              # set true to create one
+  create: true
   name: "ebs-gp3"
-  isDefault: true          # if true, adds the default annotation
+  isDefault: true
   parameters:
     type: gp3
     fsType: ext4
     encrypted: "true"
   volumeBindingMode: WaitForFirstConsumer
   allowVolumeExpansion: true
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 2
+  targetCPUUtilizationPercentage: 60
+
+resizePolicy:
+  - resourceName: cpu
+    restartPolicy: NotRequired
+  - resourceName: memory
+    restartPolicy: RestartContainer
