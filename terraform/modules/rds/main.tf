@@ -44,7 +44,7 @@ module "db" {
   # <<< turn OFF any managed/random password >>>
   manage_master_user_password           = false
   manage_master_user_password_rotation  = false
-  create_random_password                = false
+  # create_random_password                = false
   # ^ No `password = ...` in Step 1 on purpose
 
   port = 5432

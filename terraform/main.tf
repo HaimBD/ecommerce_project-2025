@@ -103,6 +103,15 @@ module "kinesis" {
   stream_name = "${var.project}-events"
 }
 
+
+module "kinesis_firehose_stream_to_s3" {
+  source                = "./modules/firehose"
+  firehose_name         = "orders-events-to-s3"
+  kinesis_stream_name   = "orders-events"
+  s3_bucket_name        = "my-existing-bucket"
+}
+
+
 # S3 resource
 resource "aws_s3_bucket" "backups" {
   bucket        = coalesce(var.backup_bucket_name, "${var.project}-backups-${data.aws_caller_identity.current.account_id}")
